@@ -11,18 +11,47 @@
 #ch{position:fixed;right:10px;top:42px;width:620px;background:#0b1220f2;padding:8px 10px;border-radius:4px}
 #ch canvas{display:block;width:100%;height:170px;margin-bottom:6px}
 #hero{position:fixed;left:310px;right:650px;top:44px;background:linear-gradient(135deg,#0b1a33f0,#12304fe6);border:1px solid #2f6fa8;border-radius:10px;padding:10px 34px 10px 14px;box-shadow:0 4px 24px #0009;backdrop-filter:blur(4px)}#hero h1{margin:0 0 4px;font-size:17px;color:#fff;letter-spacing:.3px}#hero h1 i{color:#22c55e;font-style:normal}#hero p{margin:0;font-size:12px;line-height:1.45;color:#b9c8dc}#hero b{color:#8cf}#hero #hx{position:absolute;right:9px;top:6px;cursor:pointer;opacity:.6;font-size:16px}#hero #hx:hover{opacity:1}#leg,#leg2,#leg3,#ch{border:1px solid #1e3a5f;box-shadow:0 4px 18px #0008;backdrop-filter:blur(3px);border-radius:8px!important}#hero .pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-right:6px;animation:pl 1.6s infinite}@keyframes pl{0%{box-shadow:0 0 0 0 #22c55e99}100%{box-shadow:0 0 0 9px #22c55e00}}
+#adr{position:fixed;left:310px;width:calc(100vw - 970px);min-width:300px;top:190px;background:#0b1220f2;border:1px solid #1e3a5f;border-radius:8px;padding:8px 10px;box-shadow:0 4px 18px #0008}#adr input{width:68%;background:#06101e;color:#fff;border:1px solid #2f6fa8;border-radius:4px;padding:5px 7px}#adr button{background:#1e4f80;color:#fff;border:0;border-radius:4px;padding:5px 9px;cursor:pointer;margin-left:4px}#adr table{width:100%;border-collapse:collapse;margin-top:6px}#adr td{padding:2px 3px;border-bottom:1px solid #234}#adr td:last-child{text-align:right;white-space:nowrap}
 #tip{position:fixed;pointer-events:none;background:#000c;padding:6px 8px;border:1px solid #567;border-radius:4px;display:none}</style>
-<canvas id="c"></canvas><div id="tip"></div><div id="bar"></div><div id="leg"></div><div id="leg2"></div><div id="leg3"></div><div id="hero"><span id="hx" onclick="this.parentNode.style.display='none'">&times;</span><h1><span class="pulse"></span>Danmark <i>live</i> &ndash; driftsoverblik</h1><p>Levende data fra DMI, Energinet og OpenStreetMap: vejr, lyn, vind, elpris og <b>1.700+ dagligvarebutikker</b> med åben/lukket-status. Opdateres automatisk hvert 5. minut. <b>Samme princip kan overvåge jeres egne systemer</b> &ndash; netværk, enheder og butikker i realtid.</p></div>
+<canvas id="c"></canvas><div id="tip"></div><div id="bar"></div><div id="leg"></div><div id="leg2"></div><div id="leg3"></div><div id="adr"><b>Find mobilmaster tæt på en adresse</b><br><input id="aq" placeholder="Indtast adresse, fx Nyby 6, Dragør" autocomplete="off"><button id="ago">Find</button><button id="ageo" title="Brug min position">&#9737; Min position</button><button id="ax">&times;</button><div id="ares"></div></div><div id="hero"><span id="hx" onclick="this.parentNode.style.display='none'">&times;</span><h1><span class="pulse"></span>Danmark <i>live</i> &ndash; driftsoverblik</h1><p>Levende data fra DMI, Energinet og OpenStreetMap: vejr, lyn, vind, elpris og <b>1.700+ dagligvarebutikker</b> med åben/lukket-status. Opdateres automatisk hvert 5. minut. <b>Samme princip kan overvåge jeres egne systemer</b> &ndash; netværk, enheder og butikker i realtid.</p></div>
 <div id="ch"><b>Elpris kr./kWh (Energinet, spotpris næste døgn)</b><canvas id="c1" width="1200" height="340"></canvas>
 <b>Elnettet, seneste 3 timer, MW (Energinet, pr. minut)</b><canvas id="c2" width="1200" height="340"></canvas>
 <b>Forbrug og produktion, seneste 3 timer, MW (forbrug er beregnet)</b><canvas id="c3" width="1200" height="340"></canvas>
 <div style="opacity:.6">Forbrug = samlet produktion + nettoudveksling. Energinets minut-feed har intet direkte forbrugsfelt, så tallet er beregnet.</div></div>
-<script src="stores.js"></script>
+<script src="stores.js"></script><script src="towers.js"></script>
 <script>
 const cv=document.getElementById("c"),g=cv.getContext("2d"),tip=document.getElementById("tip");
-let cb=Object.assign({bm:1,bd:0,wi:1,ra:1,li:1,si:1},JSON.parse(sessionStorage.getItem("dkcb2")||"null"));
+let cb=Object.assign({bm:1,bd:0,wi:1,ra:1,li:1,si:0,tw:0},JSON.parse(sessionStorage.getItem("dkcb2")||"null"));
 /* Netto/Lidl shops from OpenStreetMap (stores.js). Open/closed is computed from OSM opening_hours and Danish time; not a device status. */
 const SITES=(window.STORES||[]).map(s=>Object.assign({n:s.b+(s.n&&s.n!==s.b?" "+s.n:"")},s));
+/* Mobile masts from Mastedatabasen (Energistyrelsen, open data), built into towers.js. Row: lat, lon, operator, hasLTE, has5G(NR), LTE bands, NR bands. */
+const TW=window.TOWERS||[];const TOP=[["Hi3G (3)","#f97316"],["TDC (TDC Net)","#22d3ee"],["Telia-Telenor (TT-Netværket)","#a3e635"]];
+let TF=JSON.parse(sessionStorage.getItem("dktf")||"null")||{o:{},t:{}};
+const twOn=t=>!TF.o[t[2]]&&((t[3]&&!TF.t.L)||(t[4]&&!TF.t.N));
+function twLeg(){const co=[0,0,0],ct={L:0,N:0};TW.forEach(t=>{co[t[2]]++;if(t[3])ct.L++;if(t[4])ct.N++});
+return "<hr><b>Mobilmaster</b> <span style='opacity:.6'>(Mastedatabasen)</span><label><input type=checkbox data-cb=tw "+(cb.tw?"checked":"")+"> Vis master</label>"+(cb.tw?"<table>"+TOP.map((o,i)=>`<tr class="fr${TF.o[i]?" off":""}" data-to="${i}"><td><input type=checkbox ${TF.o[i]?"":"checked"}> ${sw(o[1],o[1],0)}${o[0]}</td><td>${co[i]}</td></tr>`).join("")+[["L","LTE (4G), cirkel",ct.L],["N","5G (NR), diamant",ct.N]].map(r=>`<tr class="fr${TF.t[r[0]]?" off":""}" data-tt="${r[0]}"><td><input type=checkbox ${TF.t[r[0]]?"":"checked"}> ${r[1]}</td><td>${r[2]}</td></tr>`).join("")+"</table><div class=sm>Placering, operatør og teknologi fra det åbne register. Viser ikke signalstyrke eller hastighed.</div>":"")}
+/* Address search: OpenStreetMap Nominatim (free, one request per click). Distance = straight line to the nearest mast per operator, from Mastedatabasen. */
+let ADR=null;
+const hv=(a,b,c,d)=>{const p=Math.PI/180,x=(c-a)*p,y=(d-b)*p*Math.cos(a*p);return Math.sqrt(x*x+y*y)*6371e3};
+const CP=["nord","nordøst","øst","sydøst","syd","sydvest","vest","nordvest"],CPS=["N","NØ","Ø","SØ","S","SV","V","NV"];
+const brg=(a,b,c,d)=>{const p=Math.PI/180,y=(d-b)*p*Math.cos((a+c)/2*p),x=(c-a)*p;return(Math.atan2(y,x)/p+360)%360};
+const cmp=b=>{const i=Math.round(b/45)%8;return CP[i]+" ("+CPS[i]+", "+Math.round(b)+"°)"};
+const dm=m=>m<1000?Math.round(m)+" m":(m/1000).toFixed(1).replace(".",",")+" km";
+function nearest(lat,lon,op,nr){let b=null,bd=1e18;for(const t of TW){if(t[2]!==op||(nr&&!t[4]))continue;const d=hv(lat,lon,t[0],t[1]);if(d<bd){bd=d;b=t}}return b&&{t:b,d:bd}}
+function showAddr(lat,lon,txt,prec){const res=[0,1,2].map(i=>({i,a:nearest(lat,lon,i,0),n:nearest(lat,lon,i,1)}));ADR={lat,lon,txt,res};cb.tw=1;sessionStorage.setItem("dkcb2",JSON.stringify(cb));
+const pts=[[lat,lon]];res.forEach(r=>{if(r.a)pts.push([r.a.t[0],r.a.t[1]]);if(r.n)pts.push([r.n.t[0],r.n.t[1]])});
+const la=pts.map(q=>q[0]),lo=pts.map(q=>q[1]),cx=(Math.min(...lo)+Math.max(...lo))/2,cy=(Math.min(...la)+Math.max(...la))/2,w=(Math.max(...lo)-Math.min(...lo))*K+1e-4,h=Math.max(...la)-Math.min(...la)+1e-4;
+sc=Math.min(Math.max(150,cv.width-720)/(w*1.4),Math.max(150,cv.height-300)/(h*1.4),SC0*80);ox=(cv.width/2-60)-cx*K*sc;oy=(cv.height/2+40)+cy*sc;
+const co=(la,lo)=>la.toFixed(6).replace(".",",")+"° N, "+lo.toFixed(6).replace(".",",")+"° Ø",row=(r,q,nr)=>{if(!q)return`<tr><td>${sw(TOP[r.i][1],TOP[r.i][1],0)}${TOP[r.i][0]}</td><td colspan=2 style=text-align:left>${nr?"Ingen 5G-mast i registret":"-"}</td></tr>`;const t=q.t;
+return`<tr><td style=vertical-align:top>${sw(TOP[r.i][1],TOP[r.i][1],0)}${TOP[r.i][0]}<div class=sm>${nr?"Nærmeste 5G":"Nærmeste mast"}</div></td><td style=text-align:left;white-space:normal><b>${dm(q.d)}</b> mod ${cmp(brg(lat,lon,t[0],t[1]))}<div class=sm>${t[7]||""}<br>Mast ${t[8]||"?"}, registreret ${t[9]||"?"}<br>${t[3]?"LTE "+(t[5].join("/")||"?")+" MHz":""}${t[3]&&t[4]?" · ":""}${t[4]?"5G "+(t[6].join("/")||"?")+" MHz":""}<br>${co(t[0],t[1])}</div></td></tr>`};
+document.getElementById("ares").innerHTML="<div class=sm><b>"+txt+"</b><br>Koordinater: "+co(lat,lon)+(prec?"<br>Præcision: "+prec:"")+"</div><table>"+res.map(r=>row(r,r.a,0)+(r.n&&r.a&&r.n.t!==r.a.t?row(r,r.n,1):"")).join("")+"</table><div class=sm>Fugleflugt til nærmeste mast i registret (kilde: Mastedatabasen). Viser ikke signalstyrke eller hastighed.</div>";ui();draw()}
+async function findAddr(){const q=document.getElementById("aq").value.trim();if(!q)return;const o=document.getElementById("ares");o.innerHTML="<div class=sm>Søger...</div>";
+try{const r=await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=dk&q="+encodeURIComponent(q)),j=await r.json();if(!j.length){o.innerHTML="<div class=sm style=color:#f66>Adressen blev ikke fundet.</div>";return}
+showAddr(+j[0].lat,+j[0].lon,j[0].display_name,({house:"husnummer (præcis adresse)",building:"bygning",residential:"vej (ca. midt på vejen, ikke husnummer)",road:"vej (ca. midt på vejen, ikke husnummer)"})[j[0].type]||("OpenStreetMap-type: "+j[0].class+"/"+j[0].type))}catch(e){o.innerHTML="<div class=sm style=color:#f66>Adressesøgning mislykkedes: "+e.message+"</div>"}}
+function drawAddr(){if(!ADR)return;const[ax,ay]=xy(ADR);g.save();g.globalAlpha=1;g.lineWidth=2.5;g.setLineDash([9,6]);g.font="bold 12px sans-serif";g.textAlign="center";g.textBaseline="middle";
+for(const r of ADR.res)for(const [q,nr] of [[r.a,0],[r.n,1]]){if(!q||(nr&&r.a&&q.t===r.a.t))continue;const[x,y]=xy({lat:q.t[0],lon:q.t[1]}),c=TOP[r.i][1];g.strokeStyle="#000";g.lineWidth=5;g.beginPath();g.moveTo(ax,ay);g.lineTo(x,y);g.stroke();g.strokeStyle=c;g.lineWidth=2.5;g.beginPath();g.moveTo(ax,ay);g.lineTo(x,y);g.stroke();
+g.setLineDash([]);g.beginPath();g.arc(x,y,6,0,7);g.stroke();const t=dm(q.d)+(nr?" (5G)":""),mx=(ax+x)/2,my=(ay+y)/2;g.lineWidth=3.5;g.strokeStyle="#000d";g.strokeText(t,mx,my);g.fillStyle=c;g.fillText(t,mx,my);g.setLineDash([9,6])}
+g.setLineDash([]);g.fillStyle="#ef4444";g.strokeStyle="#fff";g.lineWidth=2.5;g.beginPath();g.arc(ax,ay,8,0,7);g.fill();g.stroke();g.restore()}
 const DAYS=["Su","Mo","Tu","We","Th","Fr","Sa"];
 function openNow(oh){openNow.cl="";if(!oh)return null;const p=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Copenhagen",weekday:"short",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date()),o={};p.forEach(x=>o[x.type]=x.value);
 const di=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(o.weekday),m=(+o.hour%24)*60+ +o.minute;let res=null;
@@ -55,6 +84,7 @@ function siteLed(s){const W=window.DK;let b=null,bd=1e9;for(const w of W.wind){c
 let lt=0;for(const l of W.lightning)if((l.lat-s.lat)**2+((l.lon-s.lon)*K)**2<.04)lt=1;
 const v=b?b.v:0,c=(v>=17||lt)?"#e11":v>=10?"#fb0":"#2c2";return{c,v,st:b&&b.id,km:Math.round(Math.sqrt(bd)*111),lt}}
 function draw(){g.clearRect(0,0,cv.width,cv.height);basemap();const W=window.DK;if(!W)return;const z=Math.max(.7,Math.min(2.5,sc/SC0*.6));
+if(cb.tw)for(const t of TW){if(!twOn(t))continue;const[x,y]=xy({lat:t[0],lon:t[1]});if(x<-10||y<-10||x>cv.width+10||y>cv.height+10)continue;g.globalAlpha=.85;g.fillStyle=TOP[t[2]][1];g.strokeStyle="#000";g.lineWidth=1;g.beginPath();if(t[4])shp(g,2,x,y,3.2*z);else g.arc(x,y,2.4*z,0,7);g.fill();g.stroke()}
 const LB=[];if(cb.si)for(const s of SITES){const[x,y]=xy(s),o=openNow(s.oh),bi=BR[s.b]||["#fff",0],bc=bi[0];s.o=o;s.cl=o==="soon"?openNow.cl:"";if(!shown(s,o))continue;g.globalAlpha=1;g.lineWidth=2;
 if(o==="soon"){const on=Math.floor(Date.now()/600)%2;g.shadowColor="#f59e0b";g.shadowBlur=on?14:0;g.fillStyle=on?"#f59e0b":"#5a4200"}else if(o===true){g.fillStyle="#22c55e"}else if(o===false){g.fillStyle="#ef4444"}else{g.fillStyle="#64748b"}
 g.beginPath();shp(g,bi[1],x,y,4.5*z);g.fill();g.shadowBlur=0;g.lineWidth=5;g.strokeStyle="#000a";g.stroke();g.lineWidth=3;g.strokeStyle=bc;g.stroke();if(o==="soon")LB.push([s.cl,s.n,x,y])}
@@ -63,7 +93,7 @@ if(cb.wi)for(const s of W.wind){const[x,y]=xy(s);g.globalAlpha=.95;g.fillStyle=w
 g.fillStyle="#000";g.font="bold "+Math.round(9*Math.min(1.6,z))+"px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(Math.round(s.v),x,y+.5)}
 if(cb.li)for(const l of W.lightning){const[x,y]=xy(l);g.globalAlpha=.9;g.fillStyle="#fd0";g.strokeStyle="#000";g.lineWidth=1;g.beginPath();g.moveTo(x+2,y-8);g.lineTo(x-4,y+1);g.lineTo(x,y+1);g.lineTo(x-2,y+8);g.lineTo(x+4,y-2);g.lineTo(x,y-2);g.closePath();g.fill();g.stroke()}
 {g.globalAlpha=1;g.shadowBlur=0;g.font="bold 11px sans-serif";g.textAlign="left";g.textBaseline="middle";g.lineWidth=3;const pl=[];LB.sort((a,b)=>a[0]<b[0]?-1:1);for(const[c,n,x,y]of LB){const t=c+" "+n.slice(0,18),w=g.measureText(t).width,X=x+9,r=[X-2,y-7,X+w+2,y+7];if(pl.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]))continue;pl.push(r);g.strokeStyle="#000d";g.strokeText(t,X,y);g.fillStyle="#fbbf24";g.fillText(t,X,y)}}
-g.globalAlpha=1}
+drawAddr();g.globalAlpha=1}
 /* ---- charts ---- */
 function chart(id,series,opt){const c=document.getElementById(id),x=c.getContext("2d"),w=c.width,h=c.height,P={l:70,r:10,t:10,b:28};x.clearRect(0,0,w,h);
 const pts=series.flatMap(s=>s.p);if(!pts.length){x.fillStyle="#9ab";x.font="22px sans-serif";x.fillText("ingen data",90,h/2);return}
@@ -110,7 +140,8 @@ else h+="<div class='sm'>Loading data.js…</div>";
 const vis="<hr><b>Visning</b>"+rb("bm","Baggrundskort (OpenStreetMap)")+rb("bd","Mørkt kort")+"<div class='sm'>Kilder: DMI Open Data, Energinet Energi Data Service, kort © OpenStreetMap. Kun som baggrund: data kan ikke vise, om en enkelt lokalitet har strøm.</div>";
 const two=typeof h1==="string";document.getElementById("leg").innerHTML=(two?h1:h)+vis;document.getElementById("leg3").innerHTML=two?h:"";
 const l1=document.getElementById("leg"),l3=document.getElementById("leg3");l3.style.display=two?"block":"none";
-document.getElementById("leg2").innerHTML="<b>Dagligvarebutikker</b>"+rb("si","Vis butikker (OpenStreetMap)")+stLeg();
+document.getElementById("leg2").innerHTML="<b>Dagligvarebutikker</b>"+rb("si","Vis butikker (OpenStreetMap)")+(cb.si?stLeg():"")+twLeg();
+document.querySelectorAll("#leg2 tr[data-to],#leg2 tr[data-tt]").forEach(r=>r.querySelector("input").onchange=()=>{const k=r.dataset.to!=null?["o",r.dataset.to]:["t",r.dataset.tt];TF[k[0]][k[1]]=TF[k[0]][k[1]]?0:1;sessionStorage.setItem("dktf",JSON.stringify(TF));ui();draw()});
 const sv=()=>{sessionStorage.setItem("dkft",JSON.stringify(FT));ui();draw()};
 const fa=document.getElementById("fall"),fn=document.getElementById("fnone");
 if(fa)fa.onclick=e=>{e.preventDefault();FT={b:{},s:{}};sv()};
@@ -119,11 +150,15 @@ document.querySelectorAll("#leg2 tr.fr").forEach(r=>r.querySelector("input").onc
 document.querySelectorAll("#leg input[data-cb],#leg2 input[data-cb]").forEach(e=>e.onchange=()=>{cb[e.dataset.cb]=e.checked?1:0;sessionStorage.setItem("dkcb2",JSON.stringify(cb));ui();draw()})}
 let drag=null;cv.onmousedown=e=>drag=[e.clientX,e.clientY];onmouseup=()=>{drag=null;cv.style.cursor="grab"};
 cv.onmousemove=e=>{if(drag){ox+=e.clientX-drag[0];oy+=e.clientY-drag[1];drag=[e.clientX,e.clientY];cv.style.cursor="grabbing";draw();return}
+if(cb.tw){let bt=null,btd=64;for(const t of TW){if(!twOn(t))continue;const[x,y]=xy({lat:t[0],lon:t[1]}),d=(x-e.clientX)**2+(y-e.clientY)**2;if(d<btd){btd=d;bt=t}}
+if(bt){tip.style.display="block";tip.style.left=e.clientX+14+"px";tip.style.top=e.clientY+14+"px";tip.innerHTML=`<b>${TOP[bt[2]][0]}</b><br>${bt[3]?"LTE "+(bt[5].join("/")||"?")+" MHz<br>":""}${bt[4]?"5G (NR) "+(bt[6].join("/")||"?")+" MHz<br>":""}Mastedatabasen (Energistyrelsen)`;return}}
 const W=window.DK;let b=null,bd=150;if(W){const LB=[];if(cb.si)for(const s of SITES){const[x,y]=xy(s),d=(x-e.clientX)**2+(y-e.clientY)**2;if(d<100&&shown(s,s.o)){tip.style.display="block";tip.style.left=e.clientX+14+"px";tip.style.top=e.clientY+14+"px";tip.innerHTML=`<b>${s.n}</b><br>${s.a||""}<br>${s.o==="soon"?"Lukker snart (inden 30 min)":s.o===true?"Åben nu":s.o===false?"Lukket nu":"Åbningstider ukendte"}${s.oh?"<br>"+s.oh:""}<br>Beregnet ud fra OSM-åbningstider, ikke enhedsstatus`;return}}
 for(const s of W.wind){const[x,y]=xy(s),d=(x-e.clientX)**2+(y-e.clientY)**2;if(d<bd){bd=d;b=s}}}
 if(b){tip.style.display="block";tip.style.left=e.clientX+14+"px";tip.style.top=e.clientY+14+"px";const r=W.rain.find(s=>s.id==b.id);tip.innerHTML=`DMI station ${b.id}<br>Vind ${b.v} m/s<br>${r?"Regn seneste time "+r.v+" mm<br>":""}Målt ${b.t.slice(11,16)} UTC`}else tip.style.display="none"};
 cv.onwheel=e=>{e.preventDefault();const f=e.deltaY<0?1.25:.8;ox=e.clientX-(e.clientX-ox)*f;oy=e.clientY-(e.clientY-oy)*f;sc*=f;draw()};
 onresize=()=>{fit();draw()};
+document.getElementById("ago").onclick=findAddr;document.getElementById("aq").onkeydown=e=>{if(e.key==="Enter")findAddr()};document.getElementById("ageo").onclick=()=>{const o=document.getElementById("ares");if(!navigator.geolocation){o.innerHTML="<div class=sm style=color:#f66>Browseren understøtter ikke positionsbestemmelse.</div>";return}o.innerHTML="<div class=sm>Henter position...</div>";navigator.geolocation.getCurrentPosition(p=>showAddr(p.coords.latitude,p.coords.longitude,"Din position","GPS/netværk, nøjagtighed ca. "+Math.round(p.coords.accuracy)+" m"),e=>{o.innerHTML="<div class=sm style=color:#f66>Position ikke tilgængelig: "+e.message+"</div>"},{enableHighAccuracy:true,timeout:15000})};
+document.getElementById("ax").onclick=()=>{ADR=null;document.getElementById("ares").innerHTML="";document.getElementById("aq").value="";draw()};
 function load(){const s=document.createElement("script");s.src="data.js?"+Date.now();s.onload=()=>{ui();draw();charts();s.remove()};s.onerror=()=>s.remove();document.head.appendChild(s)}
 fit();ui();draw();load();setInterval(load,60000);setInterval(draw,600);setInterval(charts,30000);
 </script></html>
