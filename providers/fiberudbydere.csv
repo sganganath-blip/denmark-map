@@ -1,0 +1,26 @@
+nr,ejer,omraade_kontrolleret,ejer_aktionaerer_kontrolleret,status,kilde
+1,TDC NET,"Landsdaekkende ikke belagt; ca. 800.000 hjem (Macquarie)","Macquarie 100 % af TDC Group (aftale 9 maj 2025)","Omraade UNVERIFIED",macquarie.com
+2,Sinal (ex-Norlys Fibernet),"Storstedelen af Jylland og dele af Fyn og Sjaelland","Norlys 65 % / PGGM-EDF 35 % (kun fra soegeresultat)","Verified (ejerandel kun snippet)",sinal.dk/om-sinal
+2b,ex-EWII Fibernet,Trekantomraadet,"Sinal; konkurrenceraadet betinget godkendt aug 2025; gennemfoerelse UNVERIFIED","Partly verified",soegeresultat 27 aug 2025
+3,Fibia (Waoo),"Sjaelland; Lolland-Falster; Oestjylland","Andel og NRGi (aktionaerer); Fibia P/S CVR 36058552","Verified",estatistik.dk
+4,GlobalConnect,"Ikke Danmark-specifik; ca. 800.000 hjem; Onefiber UNVERIFIED","EQT stoerste; Mubadala minoritet (2023)","Verified (Onefiber unverified)",globalconnect.dk/om-os
+5,Energi Fyn Bredbaand,"Fyn; over 140.000 hjem","Energi Fyn (andelsselskab); enhedsnavn UNVERIFIED","Partly verified (site 403)",energifyn.dk
+6,nef Fiber,"Nordoestfyn (Kerteminde); Nordfyn ikke bekraeftet","nef (erhvervsdrivende fond)","Verified/corrected",nef.dk
+7,AURA Fiber,"Oestjylland UNVERIFIED; saelger Waoo Fiber og FiberXL","UNVERIFIED","Unverified",aura.dk/internet
+8,Nord Energi Fibernet,"Vendsyssel (eget forsyningsomraade) plus Saeby Frederikshavn Laesoe","Forbrugerejet (a.m.b.a.)","Verified/corrected",nordenergi.dk
+9,Jysk Energi Fibernet,"Holstebro midtby (2026-27) Thyboroen Asp/Linde","UNVERIFIED","Partly verified",jyskenergi.dk/fibernet
+10,RAH Fiber,"Ringkobing / Vestjylland","Samarbejde RAH + Thy-Mors Fibernet + Sinal","Verified/corrected",rah.dk
+11,Thy-Mors Energi,"Thy og Mors","Andelsselskab ca. 44.000 medlemmer","Verified",thymors.dk
+12,MES Fibernet,"Brande og omegn (ikke Give/Herning); fiber ikke bekraeftet","UNVERIFIED","Partly verified",mes.dk
+13,Energi Ikast,Ikast,"Energi Ikast Fibernet A/S CVR 30208900; 100 % Energi Ikast Holding A/S (register via snippet)","Partly verified (site 400)",CVR-data
+14,SEF Fiber,"Svendborg kommune og Langeland; ca. 23.000 hjem","SEF A/S 66-90 %; Norlys Fiber Infrastruktur 25-34 %; 75/25 UNVERIFIED","Verified (intervaller)",paqle.dk (tredjepart)
+15,BornFiber,"Bornholm (ca. 90 % af husstande); annoncerer ogsaa Sjaelland","iCON Infrastructure 85 % / Zibra 15 % (aar ikke vist)","Verified/corrected",bornfiber.dk; accura.dk
+16,MyWebCity Denmark,"Redirect til ostednettet.dk (Midtsjaelland); omdoebt er en slutning","UNVERIFIED","Partly verified",ostednettet.dk
+17,Stryno Bredbaandsnet,UNVERIFIED,UNVERIFIED,"Unverified",ingen kilde
+18,Samso Bredbaand,"Hele oen; Fibia-partnerskab 2018","Lokal forening; Fibias rolle bekraeftet","Verified",net4samso.dk; elcon.dk
+19,IP Fiber,"UNVERIFIED; OpenNet-forbindelse ikke fundet",UNVERIFIED (findes i register),"Unverified",estatistik.dk CVR 42742589
+20a,KAF-net (Kerteminde),"Findes; teknologi ikke bekraeftet",,"Partly verified",kaf-net.dk
+20b,KAL-net (Korup/Ejlstrup),"Hybrid-fiber = coax/HFC",,"Verified",kal-net.dk
+20c,Tune Kabelnet,"Coax (DOCSIS 3.1); medlemsejet; site tunenet.dk",,"Verified",tunenet.dk
+20d,Vejen-Net,"Vejen og Askov; fiber-paastand ubekraeftet",,"Partly verified",vejen-net.dk
+20e,Toftlund Bynet,"Koeber bredbaand/TV fra ASOM-net",,"Partly verified",toftlundby.net/om-os

@@ -1,0 +1,15 @@
+nr,ejer,officiel_url,coax_bekraeftet,omraade_ejertype,adressetjek,status
+1,TDC NET (coax),tdcnet.dk,"Siden naevner kabel-tv; DOCSIS ikke set",Ikke laest,tdcnet.dk/fiber/adressetjek/ (fiber-tjek),UNVERIFIED
+2,Norlys (ex-Stofa),norlys.dk (stofa.dk redirecter dertil),"Ikke bekraeftet paa forsiden",Ikke laest,Ikke fundet,UNVERIFIED (omdoebning verified)
+3,Strib Net,stribnet.dk -> faellesnet.dk/forening/stribnet/,Ikke bekraeftet,"Forening; nu en del af FaellesNet",Ikke fundet,UNVERIFIED
+4,Vamdrup Antenneforening,vamdrup-antenne.dk,Ikke tilgaengelig (DNS-fejl),Ikke verificeret,Ikke verificeret,UNREACHABLE
+5,Vejle Antenneforening,faellesnet.dk/forening/vejle-antenneforening/,Ikke bekraeftet,"Forening (medlem-tekst); del af FaellesNet",Ikke fundet,UNVERIFIED
+6,Haarlev Antenneforening (Elvernet),elvernet.dk,Ikke bekraeftet,Ikke laest,Ikke fundet,UNVERIFIED
+7,Kerteminde Antenneforening (KAF-net),kaf-net.dk,"Naevner hybridfiber (HFC) - antydet, ikke udtrykt","Forening",Ikke fundet,Partly verified
+8,Korup Antennelaug (KAL-net),kal-net.dk,"Saelger hybridfiber (HFC)","Korup/Ejlstrup Odense NV; forening",Link 'Tjek din adresse' - input ikke set,Verified (HFC)
+9,Tune Kabelnet,tunenet.dk,"DOCSIS 3.1 2000/500 Mbit (soegeresultat)","Brugerejet antenneforening, Tune",Ikke fundet,Verified
+10,Toftlund Bynet,toftlundby.net,Ikke bekraeftet,"Koeber bredbaand/TV fra ASOM-net",Ikke fundet,UNVERIFIED
+11,Vejen-net,vejen-net.dk,Ikke bekraeftet,"Vejen by og Askov; sandsynligvis forening (medlem-tekst)",Tekst 'Indtast din adresse' - input ikke set,UNVERIFIED
+12,Aarslev Net,aarslevnet.dk,Ikke tilgaengelig,Ikke verificeret,Ikke verificeret,UNREACHABLE
+13,Bolig:net,bolig-net.dk / boligNet.dk,Ikke tilgaengelig (DNS),Ikke verificeret,Ikke verificeret,UNREACHABLE
+tilfoejelse,FaellesNet,faellesnet.dk,Ikke kontrolleret,"Paraply for Strib Net og Vejle Antenneforening (fra deres sider); ejerskab ikke kontrolleret",Ikke kontrolleret,Addition

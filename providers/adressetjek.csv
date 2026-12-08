@@ -1,0 +1,26 @@
+udbyder,officiel_url,adressetjek_url,status,bemaerkning
+TDC NET,tdcnet.dk,tdcnet.dk/fiber/adressetjek/,VERIFIED,"Input paa forsiden redirecter hertil"
+Sinal (inkl. ex-EWII),sinal.dk,,UNVERIFIED,"Tekst 'tjek det oeverst paa siden'; input ikke set"
+Fibia,fibia.dk,,NOT FOUND,"fibia.dk/internet kunne ikke indlaeses"
+GlobalConnect,globalconnect.dk,,UNVERIFIED,"Tekst 'Tjek om du kan faa fiber'; input ikke set"
+Energi Fyn,energifyn.dk,,UNREACHABLE,"HTTP 403"
+nef,nef.dk,,NOT FOUND,"Kun site-soegning"
+AURA,aura.dk,,NOT FOUND,"Tekst 'Tjek adresse' set tidligere; input ikke set"
+Nord Energi Fibernet,nordenergifibernet.dk,forsiden (felt fiberAddress),VERIFIED,"Indtast adresse under TJEK HER"
+Jysk Energi,jyskenergi.dk,jyskenergi.dk/kan-du-faa-fibernet/,UNVERIFIED,"Siden indlaeses; input ikke set i HTML"
+RAH Fiber,rah-fiber.dk,www.rah-fiber.dk/adresseopslag,VERIFIED,"Kan jeg faa fiber? - adressefelt"
+Thy-Mors,thymors.dk,,NOT FOUND,"thymors.dk/fibernet kunne ikke indlaeses"
+MES,mes.dk,,NOT FOUND,
+SEF,sef.dk,,NOT FOUND,
+Energi Ikast,energiikast.dk,,UNREACHABLE,"HTTP 400"
+BornFiber,bornfiber.dk,,UNVERIFIED,"Tekst 'Tjek din adresse'; input ikke set"
+Osted Nettet (ex-MyWebCity),ostednettet.dk,forsiden (felt adr / q),VERIFIED,"Submit-maal ikke testet"
+Stryno Bredbaandsnet,,,UNREACHABLE,"stryno.dk fejlede"
+IP Fiber,,,UNREACHABLE,"ipfiber.dk fejlede"
+Samso Bredbaand,net4samso.dk,,NOT FOUND,"Kun information"
+KAF-net,kaf-net.dk,,NOT FOUND,
+KAL-net,kal-net.dk,kal-net.dk/priser-og-hastigheder/,UNVERIFIED,"Link 'Tjek din adresse her'; input ikke set"
+Tune Kabelnet,tunenet.dk,,NOT FOUND,
+Vejen-net,vejen-net.dk,,UNVERIFIED,"Tekst 'Indtast din adresse'; input ikke set"
+Toftlund Bynet,toftlundby.net,,NOT FOUND,
+OpenNet (platform),opennet.dk,,NOT FOUND,"Siger 1,1 mio adresser; ingen API set"
