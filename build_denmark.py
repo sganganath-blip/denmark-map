@@ -1,4 +1,4 @@
-﻿"""Denmark demo: fetch live public data (DMI, Energinet) and write denmark\\data.js for index.html.
+"""Denmark demo: fetch live public data (DMI, Energinet) and write denmark\\data.js for index.html.
 Stores are DEMO points (real cities, fictional stores) - the page says so."""
 import datetime as dt, json, os, urllib.parse, urllib.request
 
@@ -40,8 +40,8 @@ def main():
     except Exception as e:
         out["wind"] = []; out["errors"].append("DMI wind: %s" % e)
 
-    try:  # latest 1-hour rain per station, last 30 min
-        j = get(f"{DMI}/metObs/collections/observation/items?parameterId=precip_past1h&limit=1000&datetime={iso(now - dt.timedelta(minutes=30))}/..")
+    try:  # latest 1-hour rain per station, last 2 h (DMI reports hourly)
+        j = get(f"{DMI}/metObs/collections/observation/items?parameterId=precip_past1h&limit=1000&datetime={iso(now - dt.timedelta(minutes=120))}/..")
         latest = {}
         for f in j["features"]:
             p = f["properties"]
