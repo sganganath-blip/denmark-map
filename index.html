@@ -25,7 +25,7 @@ let cb=Object.assign({bm:1,bd:0,wi:1,ra:1,li:1,si:0,tw:0},JSON.parse(sessionStor
 /* Netto/Lidl shops from OpenStreetMap (stores.js). Open/closed is computed from OSM opening_hours and Danish time; not a device status. */
 const SITES=(window.STORES||[]).map(s=>Object.assign({n:s.b+(s.n&&s.n!==s.b?" "+s.n:"")},s));
 /* Mobile masts from Mastedatabasen (Energistyrelsen, open data), built into towers.js. Row: lat, lon, operator, hasLTE, has5G(NR), LTE bands, NR bands. */
-const TW=window.TOWERS||[];const TOP=[["Hi3G (3)","#f97316"],["TDC (TDC Net)","#1d4ed8"],["Telia-Telenor (TT-Netværket)","#9333ea"]];
+const TW=window.TOWERS||[];const TOP=[["Hi3G (3)","#ea580c"],["TDC (TDC Net)","#1e40af"],["Telia-Telenor (TT-Netværket)","#7e22ce"]];
 let TF=JSON.parse(sessionStorage.getItem("dktf")||"null")||{o:{},t:{}};
 const twOn=t=>!TF.o[t[2]]&&((t[3]&&!TF.t.L)||(t[4]&&!TF.t.N));
 /* Fiber availability: Tjekditnet.dk address-level open data (CC0), aggregated by build_fiber.py into ~1 km cells: [latIdx, lonIdx, addresses, addressesWithFiber]. */
@@ -121,7 +121,7 @@ chart("c1",["DK1","DK2"].map((a,i)=>({n:a+(a=="DK1"?" (vest)":" (øst)"),c:i?"#f
 chart("c2",[{n:"Havvind",c:"#2f8bff",p:W.hist.map(r=>[T(r.t),r.off])},{n:"Landvind",c:"#2ecc71",p:W.hist.map(r=>[T(r.t),r.on])},{n:"Nettoudveksling (minus = eksport)",c:"#ff8a1f",p:W.hist.map(r=>[T(r.t),r.ex])}],{tick:36e5/2,off:1})}
 function tickClk(){const e=document.getElementById("clk");if(!e)return;const W=window.DK,n=new Date(),p=v=>String(v).padStart(2,"0");let s="Nu "+p(n.getHours())+":"+p(n.getMinutes())+":"+p(n.getSeconds())+" (dansk tid)";if(W){const a=Math.max(0,Math.round((Date.now()-Date.parse(W.built))/6e4));s+="  Data "+a+" min gamle";e.style.color=a>15?"#ff5c5c":"#9fe870"}e.textContent=s}
 setInterval(tickClk,1000);
-const BR={"Netto":["#7c3aed",0],"Lidl":["#38bdf8",0],"Rema 1000":["#f472b6",0],"Aldi":["#fb7185",0],"Coop 365discount":["#0369a1",0],"Føtex":["#f8fafc",1],"Meny":["#14b8a6",1],"SuperBrugsen":["#94a3b8",1],"Bilka":["#1d4ed8",2],"Kvickly":["#c084fc",2]};
+const BR={"Netto":["#7c3aed",0],"Lidl":["#38bdf8",0],"Rema 1000":["#f472b6",0],"Aldi":["#fb7185",0],"Coop 365discount":["#0369a1",0],"Føtex":["#f8fafc",1],"Meny":["#14b8a6",1],"SuperBrugsen":["#94a3b8",1],"Bilka":["#1e40af",2],"Kvickly":["#c084fc",2]};
 const KIND=["Discount (cirkel)","Supermarked (firkant)","Stormarked (diamant)"];
 function shp(g,k,x,y,r){if(k===0)g.arc(x,y,r,0,7);else if(k===1)g.rect(x-r,y-r,2*r,2*r);else{r*=1.35;g.moveTo(x,y-r);g.lineTo(x+r,y);g.lineTo(x,y+r);g.lineTo(x-r,y);g.closePath()}}
 let FT=JSON.parse(sessionStorage.getItem("dkft")||"null")||{b:{},s:{}};
