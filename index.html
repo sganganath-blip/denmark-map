@@ -1,0 +1,131 @@
+<!doctype html><html lang="da"><meta charset="utf-8"><title>Danmark live - vejr og energi</title>
+<style>html,body{margin:0;height:100%;background:#10151c;color:#dde;font:13px sans-serif}
+#c{display:block;width:100%;height:100%;cursor:grab}
+#bar{position:fixed;left:0;right:0;top:0;background:#000a;padding:6px 10px;white-space:nowrap;overflow:hidden}
+#leg{position:fixed;left:10px;top:42px;width:290px;max-height:calc(100% - 52px);overflow-y:auto;background:#0b1220f2;padding:8px 10px;border-radius:4px}
+#leg label{display:block;margin:3px 0;cursor:pointer}#leg hr{border:0;border-top:1px solid #345;margin:6px 0}
+#leg .sm{opacity:.6;margin-top:6px}#leg table{width:100%;border-collapse:collapse}#leg td{padding:1px 3px;border-bottom:1px solid #234}#leg td:last-child{text-align:right}
+#leg3{position:fixed;left:10px;bottom:10px;width:290px;max-height:62%;overflow-y:auto;background:#0b1220f2;padding:8px 10px;border-radius:4px}#leg3 .sm{opacity:.7;margin-top:6px}#leg3 table{width:100%;border-collapse:collapse}#leg3 td{padding:1px 3px;border-bottom:1px solid #234}#leg3 td:last-child{text-align:right}#leg3 hr{border:0;border-top:1px solid #345;margin:6px 0}
+#leg2{position:fixed;right:10px;bottom:10px;width:300px;max-height:45%;overflow-y:auto;background:#0b1220f2;padding:8px 10px;border-radius:4px}
+#leg2 tr.fr{cursor:default}#leg2 a{color:#8cf}#leg2 tr.fr:hover{background:#1c2a44}#leg2 tr.off{opacity:.35;text-decoration:line-through}#leg2 label{display:block;margin:3px 0;cursor:pointer}#leg2 .sm{opacity:.6;margin-top:6px}#leg2 table{width:100%;border-collapse:collapse}#leg2 td{padding:1px 3px;border-bottom:1px solid #234}#leg2 td:last-child{text-align:right}
+#ch{position:fixed;right:10px;top:42px;width:620px;background:#0b1220f2;padding:8px 10px;border-radius:4px}
+#ch canvas{display:block;width:100%;height:170px;margin-bottom:6px}
+#tip{position:fixed;pointer-events:none;background:#000c;padding:6px 8px;border:1px solid #567;border-radius:4px;display:none}</style>
+<canvas id="c"></canvas><div id="tip"></div><div id="bar"></div><div id="leg"></div><div id="leg2"></div><div id="leg3"></div>
+<div id="ch"><b>Elpris kr./kWh (Energinet, spotpris næste døgn)</b><canvas id="c1" width="1200" height="340"></canvas>
+<b>Elnettet, seneste 3 timer, MW (Energinet, pr. minut)</b><canvas id="c2" width="1200" height="340"></canvas>
+<b>Forbrug og produktion, seneste 3 timer, MW (forbrug er beregnet)</b><canvas id="c3" width="1200" height="340"></canvas>
+<div style="opacity:.6">Forbrug = samlet produktion + nettoudveksling. Energinets minut-feed har intet direkte forbrugsfelt, så tallet er beregnet.</div></div>
+<script src="stores.js"></script>
+<script>
+const cv=document.getElementById("c"),g=cv.getContext("2d"),tip=document.getElementById("tip");
+let cb=Object.assign({bm:1,bd:0,wi:1,ra:1,li:1,si:1},JSON.parse(sessionStorage.getItem("dkcb2")||"null"));
+/* Netto/Lidl shops from OpenStreetMap (stores.js). Open/closed is computed from OSM opening_hours and Danish time; not a device status. */
+const SITES=(window.STORES||[]).map(s=>Object.assign({n:s.b+(s.n&&s.n!==s.b?" "+s.n:"")},s));
+const DAYS=["Su","Mo","Tu","We","Th","Fr","Sa"];
+function openNow(oh){openNow.cl="";if(!oh)return null;const p=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Copenhagen",weekday:"short",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date()),o={};p.forEach(x=>o[x.type]=x.value);
+const di=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(o.weekday),m=(+o.hour%24)*60+ +o.minute;let res=null;
+for(let r of oh.split(";")){r=r.trim();if(!r||/PH|SH|\d{4}|week/.test(r))continue;const q=r.match(/^((?:[A-Z][a-z](?:-[A-Z][a-z])?,?)*)\s*(.*)$/);if(!q)return null;const dp=q[1],tp=q[2].trim();let ok=!dp;
+if(dp)for(const part of dp.split(",")){const [a,b]=part.split("-"),ia=DAYS.indexOf(a),ib=b?DAYS.indexOf(b):ia;if(ia<0||ib<0)return null;let k=ia;for(let n=0;n<8;n++){if(k===di)ok=true;if(k===ib)break;k=(k+1)%7}}
+if(!ok)continue;if(tp==="off"||tp==="closed"){res=false;continue}if(tp==="24/7"){res=true;continue}
+const ts=tp.match(/\d\d:\d\d-\d\d:\d\d/g);if(!ts)return null;res=false;for(const t of ts){const[a,b]=t.split("-"),f=x=>+x.slice(0,2)*60+ +x.slice(3);if(m>=f(a)&&m<f(b)){if(f(b)-m<=30){res="soon";openNow.cl=b}else res=true}}}
+return res}
+const lo0=8.0,lo1=12.9,la0=54.6,la1=57.8,K=Math.cos(56*Math.PI/180);let sc,ox,oy,SC0=1;
+function fit(){cv.width=innerWidth;cv.height=innerHeight;sc=Math.min((cv.width-320)/((lo1-lo0)*K),(cv.height-60)/(la1-la0))*.95;
+ox=cv.width/2-((lo0+lo1)/2)*K*sc-150;oy=cv.height/2+30+((la0+la1)/2)*sc;SC0=sc}
+const xy=r=>[r.lon*K*sc+ox,-r.lat*sc+oy];
+const BT={};let BMT=0;
+function bmTile(z,x,y){const k=z+"/"+x+"/"+y;let t=BT[k];if(!t){t=BT[k]=new Image();t.crossOrigin="anonymous";t.onload=()=>{t.ok=1;if(!BMT)BMT=setTimeout(()=>{BMT=0;draw()},150)};t.src="https://tile.openstreetmap.org/"+k+".png"}return t}
+const mlat=f=>Math.atan(Math.sinh(Math.PI*(1-2*f)))*180/Math.PI;
+function fyl(la){const s=Math.sin(Math.max(-85,Math.min(85,la))*Math.PI/180);return .5-Math.log((1+s)/(1-s))/(4*Math.PI)}
+function basemap(){if(!cb.bm)return;let z=Math.round(Math.log2(360*K*sc/256));z=Math.max(4,Math.min(17,z));const n=2**z;
+const lonL=-ox/(K*sc),lonR=(cv.width-ox)/(K*sc),latT=oy/sc,latB=(oy-cv.height)/sc;
+const tx0=Math.max(0,Math.floor((lonL+180)/360*n)),tx1=Math.min(n-1,Math.floor((lonR+180)/360*n));
+const ty0=Math.max(0,Math.floor(fyl(latT)*n)),ty1=Math.min(n-1,Math.floor(fyl(latB)*n));
+if((tx1-tx0+1)*(ty1-ty0+1)>120)return;
+g.save();g.globalAlpha=cb.bd?.8:1;g.filter=cb.bd?"invert(1) grayscale(1) brightness(.85) contrast(1.15)":"none";
+for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){const im=bmTile(z,tx,ty);if(!im.ok)continue;
+const x0=(tx/n*360-180)*K*sc+ox,x1=((tx+1)/n*360-180)*K*sc+ox,S=8;
+for(let i=0;i<S;i++){const y0=-mlat((ty+i/S)/n)*sc+oy,y1=-mlat((ty+(i+1)/S)/n)*sc+oy;g.drawImage(im,0,i*256/S,256,256/S,x0,y0,x1-x0+.6,y1-y0+.6)}}
+g.restore()}
+const wcol=v=>v>=25?"#a0f":v>=17?"#e33":v>=10?"#f90":v>=5?"#6c6":"#8ab";
+const f0=(x,d)=>x==null?"-":Number(x).toLocaleString("da",{maximumFractionDigits:d||0});
+function siteLed(s){const W=window.DK;let b=null,bd=1e9;for(const w of W.wind){const d=(w.lat-s.lat)**2+((w.lon-s.lon)*K)**2;if(d<bd){bd=d;b=w}}
+let lt=0;for(const l of W.lightning)if((l.lat-s.lat)**2+((l.lon-s.lon)*K)**2<.04)lt=1;
+const v=b?b.v:0,c=(v>=17||lt)?"#e11":v>=10?"#fb0":"#2c2";return{c,v,st:b&&b.id,km:Math.round(Math.sqrt(bd)*111),lt}}
+function draw(){g.clearRect(0,0,cv.width,cv.height);basemap();const W=window.DK;if(!W)return;const z=Math.max(.7,Math.min(2.5,sc/SC0*.6));
+const LB=[];if(cb.si)for(const s of SITES){const[x,y]=xy(s),o=openNow(s.oh),bi=BR[s.b]||["#fff",0],bc=bi[0];s.o=o;s.cl=o==="soon"?openNow.cl:"";if(!shown(s,o))continue;g.globalAlpha=1;g.lineWidth=2;
+if(o==="soon"){const on=Math.floor(Date.now()/600)%2;g.shadowColor="#f59e0b";g.shadowBlur=on?14:0;g.fillStyle=on?"#f59e0b":"#5a4200"}else if(o===true){g.fillStyle="#22c55e"}else if(o===false){g.fillStyle="#ef4444"}else{g.fillStyle="#64748b"}
+g.beginPath();shp(g,bi[1],x,y,4.5*z);g.fill();g.shadowBlur=0;g.lineWidth=5;g.strokeStyle="#000a";g.stroke();g.lineWidth=3;g.strokeStyle=bc;g.stroke();if(o==="soon")LB.push([s.cl,s.n,x,y])}
+if(cb.ra)for(const s of W.rain){if(s.v<.5)continue;const[x,y]=xy(s);g.globalAlpha=.75;g.fillStyle=s.v>=5?"#f0abfc":"#7e22ce";g.beginPath();g.arc(x,y,Math.min(20,5+s.v*2)*z,0,7);g.fill()}
+if(cb.wi)for(const s of W.wind){const[x,y]=xy(s);g.globalAlpha=.95;g.fillStyle=wcol(s.v);g.strokeStyle="#000";g.lineWidth=1;g.beginPath();g.arc(x,y,6*z,0,7);g.fill();g.stroke();
+g.fillStyle="#000";g.font="bold "+Math.round(9*Math.min(1.6,z))+"px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(Math.round(s.v),x,y+.5)}
+if(cb.li)for(const l of W.lightning){const[x,y]=xy(l);g.globalAlpha=.9;g.fillStyle="#fd0";g.strokeStyle="#000";g.lineWidth=1;g.beginPath();g.moveTo(x+2,y-8);g.lineTo(x-4,y+1);g.lineTo(x,y+1);g.lineTo(x-2,y+8);g.lineTo(x+4,y-2);g.lineTo(x,y-2);g.closePath();g.fill();g.stroke()}
+{g.globalAlpha=1;g.shadowBlur=0;g.font="bold 11px sans-serif";g.textAlign="left";g.textBaseline="middle";g.lineWidth=3;const pl=[];LB.sort((a,b)=>a[0]<b[0]?-1:1);for(const[c,n,x,y]of LB){const t=c+" "+n.slice(0,18),w=g.measureText(t).width,X=x+9,r=[X-2,y-7,X+w+2,y+7];if(pl.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]))continue;pl.push(r);g.strokeStyle="#000d";g.strokeText(t,X,y);g.fillStyle="#fbbf24";g.fillText(t,X,y)}}
+g.globalAlpha=1}
+/* ---- charts ---- */
+function chart(id,series,opt){const c=document.getElementById(id),x=c.getContext("2d"),w=c.width,h=c.height,P={l:70,r:10,t:10,b:28};x.clearRect(0,0,w,h);
+const pts=series.flatMap(s=>s.p);if(!pts.length){x.fillStyle="#9ab";x.font="22px sans-serif";x.fillText("ingen data",90,h/2);return}
+let t0=Math.min(...pts.map(p=>p[0])),t1=Math.max(...pts.map(p=>p[0])),v0=Math.min(0,...pts.map(p=>p[1])),v1=Math.max(...pts.map(p=>p[1]));if(v1==v0)v1=v0+1;
+const X=t=>P.l+(t-t0)/(t1-t0||1)*(w-P.l-P.r),Y=v=>h-P.b-(v-v0)/(v1-v0)*(h-P.t-P.b);
+x.strokeStyle="#345";x.fillStyle="#9ab";x.font="20px sans-serif";x.lineWidth=1;
+for(let i=0;i<=4;i++){const v=v0+(v1-v0)*i/4,y=Y(v);x.beginPath();x.moveTo(P.l,y);x.lineTo(w-P.r,y);x.stroke();x.textAlign="right";x.fillText(f0(v,opt.dec||0),P.l-6,y+7)}
+const step=opt.tick;for(let t=Math.ceil(t0/step)*step;t<=t1;t+=step){const xx=X(t);x.beginPath();x.moveTo(xx,P.t);x.lineTo(xx,h-P.b);x.stroke();x.textAlign="center";const d=new Date(t+opt.off*36e5);x.fillText(String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0"),xx,h-6)}
+for(const s of series){x.strokeStyle=s.c;x.lineWidth=3;x.beginPath();s.p.forEach((p,i)=>{i?x.lineTo(X(p[0]),Y(p[1])):x.moveTo(X(p[0]),Y(p[1]))});x.stroke()}
+const nw=Date.now();if(nw>=t0&&nw<=t1){x.strokeStyle="#fff";x.setLineDash([6,5]);x.lineWidth=2;x.beginPath();x.moveTo(X(nw),P.t);x.lineTo(X(nw),h-P.b);x.stroke();x.setLineDash([]);x.fillStyle="#fff";x.textAlign="left";x.fillText("now",X(nw)+4,P.t+18)}
+let lx=P.l+8;for(const s of series){x.fillStyle=s.c;x.fillRect(lx,P.t+4,18,6);x.fillStyle="#ddd";x.textAlign="left";x.fillText(s.n,lx+24,P.t+14);lx+=x.measureText(s.n).width+50}}
+function charts(){const W=window.DK;if(!W)return;const T=s=>Date.parse(s+"Z");
+chart("c3",[{n:"Produktion",c:"#2ecc71",p:W.hist.filter(r=>r.prod!=null).map(r=>[T(r.t),r.prod])},{n:"Forbrug (produktion + udveksling)",c:"#ff5c5c",p:W.hist.filter(r=>r.prod!=null).map(r=>[T(r.t),r.prod+r.ex])}],{tick:36e5/2,off:1});
+chart("c1",["DK1","DK2"].map((a,i)=>({n:a+(a=="DK1"?" (vest)":" (øst)"),c:i?"#ff8a1f":"#2f8bff",p:W.curve.filter(r=>r.a==a).map(r=>[T(r.t),r.dkk/1000])})),{tick:36e5*6,off:1,dec:2});
+chart("c2",[{n:"Havvind",c:"#2f8bff",p:W.hist.map(r=>[T(r.t),r.off])},{n:"Landvind",c:"#2ecc71",p:W.hist.map(r=>[T(r.t),r.on])},{n:"Nettoudveksling (minus = eksport)",c:"#ff8a1f",p:W.hist.map(r=>[T(r.t),r.ex])}],{tick:36e5/2,off:1})}
+function tickClk(){const e=document.getElementById("clk");if(!e)return;const W=window.DK,n=new Date(),p=v=>String(v).padStart(2,"0");let s="Nu "+p(n.getHours())+":"+p(n.getMinutes())+":"+p(n.getSeconds())+" (dansk tid)";if(W){const a=Math.max(0,Math.round((Date.now()-Date.parse(W.built))/6e4));s+="  Data "+a+" min gamle";e.style.color=a>15?"#ff5c5c":"#9fe870"}e.textContent=s}
+setInterval(tickClk,1000);
+const BR={"Netto":["#7c3aed",0],"Lidl":["#38bdf8",0],"Rema 1000":["#f472b6",0],"Aldi":["#fb7185",0],"Coop 365discount":["#0369a1",0],"Føtex":["#f8fafc",1],"Meny":["#14b8a6",1],"SuperBrugsen":["#94a3b8",1],"Bilka":["#1d4ed8",2],"Kvickly":["#c084fc",2]};
+const KIND=["Discount (cirkel)","Supermarked (firkant)","Stormarked (diamant)"];
+function shp(g,k,x,y,r){if(k===0)g.arc(x,y,r,0,7);else if(k===1)g.rect(x-r,y-r,2*r,2*r);else{r*=1.35;g.moveTo(x,y-r);g.lineTo(x+r,y);g.lineTo(x,y+r);g.lineTo(x-r,y);g.closePath()}}
+let FT=JSON.parse(sessionStorage.getItem("dkft")||"null")||{b:{},s:{}};
+const sk=o=>o==="soon"?"s":o===true?"t":o===false?"f":"u";
+const shown=(s,o)=>!FT.b[s.b]&&!FT.s[sk(o)];
+function sw(f,b,k){return `<span style="display:inline-block;width:11px;height:11px;border:3px solid ${b};background:${f};${k===0?"border-radius:50%;":k===2?"transform:rotate(45deg) scale(.85);":""}vertical-align:middle;margin:0 7px 0 3px;box-sizing:content-box"></span>`}
+function stLeg(){const c={t:0,s:0,f:0,u:0},bs={},sl=[];SITES.forEach(s=>{const o=openNow(s.oh),cl0=openNow.cl;c[o==="soon"?"s":o===true?"t":o===false?"f":"u"]++;bs[s.b]=(bs[s.b]||0)+1;if(o==="soon"&&shown(s,o))sl.push([cl0,s.n,s.a])});sl.sort();
+return "<div class=sm><a href=# id=fall>Vælg alle</a> · <a href=# id=fnone>Fravælg alle</a></div><div class=sm>Fyld = status nu</div><table>"+[["#22c55e","Åben nu",c.t,"t"],["#f59e0b","Lukker inden for 30 min (blinker)",c.s,"s"],["#ef4444","Lukket nu",c.f,"f"],["#64748b","Åbningstid ukendt",c.u,"u"]].map(r=>`<tr class="fr${FT.s[r[3]]?" off":""}" data-fs="${r[3]}"><td><input type=checkbox ${FT.s[r[3]]?"":"checked"}> ${sw(r[0],"#888",1)}${r[1]}</td><td>${r[2]}</td></tr>`).join("")+"</table>"+(sl.length?"<div class=sm style=color:#fbbf24>Lukker snart ("+sl.length+", sorteret efter lukketid)</div><div style=max-height:150px;overflow-y:auto><table>"+sl.map(r=>`<tr><td>${r[1]}<div style=opacity:.6;font-size:11px>${(r[2]||"").trim()}</div></td><td style=white-space:nowrap>kl. ${r[0]}</td></tr>`).join("")+"</table></div>":"")+"<div class=sm>Kant = kæde, form = type: cirkel discount, firkant supermarked, diamant stormarked</div><table>"+Object.keys(BR).filter(k=>bs[k]).map(k=>`<tr class="fr${FT.b[k]?" off":""}" data-fb="${k}"><td><input type=checkbox ${FT.b[k]?"":"checked"}> ${sw("#444",BR[k][0],BR[k][1])}${k}</td><td>${bs[k]}</td></tr>`).join("")+"</table><div class=sm>Beregnet ud fra OSM-åbningstider og dansk tid, ikke enhedsstatus.</div>"}
+function ui(){const W=window.DK,rb=(v,t)=>`<label><input type="checkbox" data-cb="${v}" ${cb[v]?"checked":""}> ${t}</label>`;
+document.getElementById("bar").innerHTML="<span id='clk' style='margin-right:18px;font-weight:bold'></span><b>Danmark live - vejr og energi</b>　<span style='opacity:.7'>rigtige data, opdateres hvert minut</span>";
+let h="<b>Vejr (DMI)</b>"+rb("wi","Vind m/s (tal i cirklen): grå 0-5, grøn 5-10, orange 10-17, rød 17-25, lilla 25+")+rb("ra","Regn seneste time, fra 0,5 mm (lyserød = fra 5 mm)")+rb("li","Lyn, seneste 3 timer (gul)");
+if(W){const now=new Date().toISOString().slice(0,16);
+ h+=`<div class='sm'>Vindstationer ${W.wind.length}, regnstationer ${W.rain.length}, lynnedslag ${W.lightning.length}</div>`;
+ const mx=W.wind.slice().sort((a,b)=>b.v-a.v)[0];if(mx)h+=`<div class='sm'>Kraftigste vind nu: ${mx.v} m/s (station ${mx.id})</div>`;
+ var h1=h;h="";
+const sl=(c)=>`<span style="display:inline-block;width:16px;height:4px;background:${c};vertical-align:middle;margin-right:6px"></span>`,kw=v=>(v/1000).toFixed(2).replace(".",",");
+ const lvl=a=>{const cu=W.curve.filter(r=>r.a==a),p=W.price[a];if(!cu.length||!p)return"";const v=cu.map(r=>r.dkk),mn=Math.min(...v),mx=Math.max(...v),x=(p.DayAheadPriceDKK-mn)/((mx-mn)||1);return x<.33?["#2c2","Lav"]:x<.66?["#fb0","Middel"]:["#e11","Høj"]};
+ h+="<b>Elpris lige nu</b> <span style='opacity:.6'>(spotpris, Energinet)</span><table>"+[["DK1","#2f8bff","Jylland og Fyn"],["DK2","#ff8a1f","Sjælland og øerne"]].map(r=>{const p=W.price[r[0]],l=lvl(r[0]);return`<tr><td>${sl(r[1])}<b>${r[0]}</b> ${r[2]}</td><td>${p?"<b>"+kw(p.DayAheadPriceDKK)+"</b> kr./kWh":"ingen data"}</td></tr>`+(l?`<tr><td colspan=2 style='opacity:.85'>${sw(l[0],l[0],0)}Niveau ${l[1].toLowerCase()} i forhold til døgnets laveste og højeste</td></tr>`:"")}).join("")+"</table>";
+ const c1=W.curve.filter(r=>r.a=="DK1"&&Date.parse(r.t+"Z")>Date.now());if(c1.length){const m=c1.reduce((a,b)=>b.dkk>a.dkk?b:a),n=c1.reduce((a,b)=>b.dkk<a.dkk?b:a),hh=r=>new Date(Date.parse(r.t+"Z")+36e5).toISOString().slice(11,16);h+=`<div class='sm'>DK1 næste døgn: dyrest kl. ${hh(m)} (${kw(m.dkk)} kr./kWh), billigst kl. ${hh(n)} (${kw(n.dkk)} kr./kWh). Tider er dansk tid.</div>`}
+ const q=W.grid;if(q){const ex=q.Exchange_Sum,row=(c,n,v)=>`<tr><td>${c?sl(c):""}${n}</td><td>${v}</td></tr>`,pr=(q.OffshoreWindPower||0)+(q.OnshoreWindPower||0)+(q.SolarPower||0)+(q.ProductionGe100MW||0)+(q.ProductionLt100MW||0);
+ h+="<hr><b>Elnettet lige nu</b> <span style='opacity:.6'>kl. "+q.Minutes1DK.slice(11,16)+" (MW = megawatt)</span><div class='sm'>Hvad produceres der?</div><table>"+row("#2f8bff","Havvind",f0(q.OffshoreWindPower))+row("#2ecc71","Landvind",f0(q.OnshoreWindPower))+row("","Sol",f0(q.SolarPower))+row("","Store kraftværker",f0(q.ProductionGe100MW))+row("","Decentrale værker",f0(q.ProductionLt100MW))+`<tr><td><b>Produktion i alt</b></td><td><b>${f0(pr)}</b></td></tr></table>`+
+ `<div class='sm'>Udveksling med udlandet</div><table>${row("#ff8a1f",ex<0?"<b>Danmark eksporterer</b>":"<b>Danmark importerer</b>","<b>"+f0(Math.abs(ex))+"</b>")}${row("","Tyskland (DK1)",f0(q.Exchange_DK1_DE))}${row("","Norge",f0(q.Exchange_DK1_NO))}${row("","Sverige",f0(q.Exchange_DK1_SE+q.Exchange_DK2_SE))}</table><div class='sm'>Minus = Danmark sælger strøm til udlandet, plus = Danmark køber.</div>`+
+ `<table>${row("#ff5c5c","<b>Forbrug i Danmark (beregnet)</b>","<b>"+f0(pr+ex)+"</b>")}${row("","CO2 pr. kWh",f0(q.CO2Emission)+" g")}</table>`}
+ if(W.errors.length)h+="<div class='sm'><b style='color:#f66'>"+W.errors.join("<br>")+"</b></div>"}
+else h+="<div class='sm'>Loading data.js…</div>";
+const vis="<hr><b>Visning</b>"+rb("bm","Baggrundskort (OpenStreetMap)")+rb("bd","Mørkt kort")+"<div class='sm'>Kilder: DMI Open Data, Energinet Energi Data Service, kort © OpenStreetMap. Kun som baggrund: data kan ikke vise, om en enkelt lokalitet har strøm.</div>";
+const two=typeof h1==="string";document.getElementById("leg").innerHTML=(two?h1:h)+vis;document.getElementById("leg3").innerHTML=two?h:"";
+const l1=document.getElementById("leg"),l3=document.getElementById("leg3");l3.style.display=two?"block":"none";
+document.getElementById("leg2").innerHTML="<b>Dagligvarebutikker</b>"+rb("si","Vis butikker (OpenStreetMap)")+stLeg();
+const sv=()=>{sessionStorage.setItem("dkft",JSON.stringify(FT));ui();draw()};
+const fa=document.getElementById("fall"),fn=document.getElementById("fnone");
+if(fa)fa.onclick=e=>{e.preventDefault();FT={b:{},s:{}};sv()};
+if(fn)fn.onclick=e=>{e.preventDefault();FT={b:{},s:{}};Object.keys(BR).forEach(k=>FT.b[k]=1);["t","s","f","u"].forEach(k=>FT.s[k]=1);sv()};
+document.querySelectorAll("#leg2 tr.fr").forEach(r=>r.querySelector("input").onchange=()=>{const k=r.dataset.fb?["b",r.dataset.fb]:["s",r.dataset.fs];FT[k[0]][k[1]]=FT[k[0]][k[1]]?0:1;sessionStorage.setItem("dkft",JSON.stringify(FT));ui();draw()});
+document.querySelectorAll("#leg input[data-cb],#leg2 input[data-cb]").forEach(e=>e.onchange=()=>{cb[e.dataset.cb]=e.checked?1:0;sessionStorage.setItem("dkcb2",JSON.stringify(cb));ui();draw()})}
+let drag=null;cv.onmousedown=e=>drag=[e.clientX,e.clientY];onmouseup=()=>{drag=null;cv.style.cursor="grab"};
+cv.onmousemove=e=>{if(drag){ox+=e.clientX-drag[0];oy+=e.clientY-drag[1];drag=[e.clientX,e.clientY];cv.style.cursor="grabbing";draw();return}
+const W=window.DK;let b=null,bd=150;if(W){const LB=[];if(cb.si)for(const s of SITES){const[x,y]=xy(s),d=(x-e.clientX)**2+(y-e.clientY)**2;if(d<100&&shown(s,s.o)){tip.style.display="block";tip.style.left=e.clientX+14+"px";tip.style.top=e.clientY+14+"px";tip.innerHTML=`<b>${s.n}</b><br>${s.a||""}<br>${s.o==="soon"?"Lukker snart (inden 30 min)":s.o===true?"Åben nu":s.o===false?"Lukket nu":"Åbningstider ukendte"}${s.oh?"<br>"+s.oh:""}<br>Beregnet ud fra OSM-åbningstider, ikke enhedsstatus`;return}}
+for(const s of W.wind){const[x,y]=xy(s),d=(x-e.clientX)**2+(y-e.clientY)**2;if(d<bd){bd=d;b=s}}}
+if(b){tip.style.display="block";tip.style.left=e.clientX+14+"px";tip.style.top=e.clientY+14+"px";const r=W.rain.find(s=>s.id==b.id);tip.innerHTML=`DMI station ${b.id}<br>Vind ${b.v} m/s<br>${r?"Regn seneste time "+r.v+" mm<br>":""}Målt ${b.t.slice(11,16)} UTC`}else tip.style.display="none"};
+cv.onwheel=e=>{e.preventDefault();const f=e.deltaY<0?1.25:.8;ox=e.clientX-(e.clientX-ox)*f;oy=e.clientY-(e.clientY-oy)*f;sc*=f;draw()};
+onresize=()=>{fit();draw()};
+function load(){const s=document.createElement("script");s.src="data.js?"+Date.now();s.onload=()=>{ui();draw();charts();s.remove()};s.onerror=()=>s.remove();document.head.appendChild(s)}
+fit();ui();draw();load();setInterval(load,60000);setInterval(draw,600);setInterval(charts,30000);
+</script></html>
+
+
+
