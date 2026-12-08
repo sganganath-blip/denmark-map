@@ -25,7 +25,7 @@ let cb=Object.assign({bm:1,bd:0,wi:1,ra:1,li:1,si:0,tw:0},JSON.parse(sessionStor
 /* Netto/Lidl shops from OpenStreetMap (stores.js). Open/closed is computed from OSM opening_hours and Danish time; not a device status. */
 const SITES=(window.STORES||[]).map(s=>Object.assign({n:s.b+(s.n&&s.n!==s.b?" "+s.n:"")},s));
 /* Mobile masts from Mastedatabasen (Energistyrelsen, open data), built into towers.js. Row: lat, lon, operator, hasLTE, has5G(NR), LTE bands, NR bands. */
-const TW=window.TOWERS||[];const TOP=[["Hi3G (3)","#f97316"],["TDC (TDC Net)","#22d3ee"],["Telia-Telenor (TT-Netværket)","#a3e635"]];
+const TW=window.TOWERS||[];const TOP=[["Hi3G (3)","#f97316"],["TDC (TDC Net)","#1d4ed8"],["Telia-Telenor (TT-Netværket)","#9333ea"]];
 let TF=JSON.parse(sessionStorage.getItem("dktf")||"null")||{o:{},t:{}};
 const twOn=t=>!TF.o[t[2]]&&((t[3]&&!TF.t.L)||(t[4]&&!TF.t.N));
 /* Fiber availability: Tjekditnet.dk address-level open data (CC0), aggregated by build_fiber.py into ~1 km cells: [latIdx, lonIdx, addresses, addressesWithFiber]. */
