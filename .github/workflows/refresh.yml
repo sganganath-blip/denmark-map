@@ -1,0 +1,32 @@
+name: refresh-data
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build weather and energy data
+        run: python build_denmark.py
+      - name: Refresh store list (about 03:00 UTC, or on manual run)
+        continue-on-error: true
+        run: |
+          H=$(date -u +%H%M)
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || { [ "$H" -ge 0300 ] && [ "$H" -lt 0305 ]; }; then python build_stores.py; fi
+      - name: Commit if changed
+        run: |
+          git config user.name "refresh-bot"
+          git config user.email "refresh-bot@users.noreply.github.com"
+          git add data.js stores.js
+          git diff --cached --quiet || (git commit -m "data refresh" && git push)
