@@ -36,6 +36,8 @@ for e in d["elements"]:
         continue
     out.append({"b": t["brand"], "n": t.get("name", ""), "lat": round(lat, 5), "lon": round(lon, 5),
                 "oh": t.get("opening_hours", ""), "a": t.get("addr:street", "") + " " + t.get("addr:housenumber", "") + " " + t.get("addr:city", "")})
+if len(out) < 1000:  # never overwrite a good file with a partial/empty result
+    print('too few stores', len(out)); sys.exit(1)
 with open("stores.js", "w", encoding="utf-8") as f:
     f.write("window.STORES=" + json.dumps(out, ensure_ascii=False) + ";")
 print(len(out), "stores;", sum(1 for s in out if s["oh"]), "with opening_hours")
